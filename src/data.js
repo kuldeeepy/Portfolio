@@ -8,7 +8,7 @@ import shotWhisperly from "./assets/shots/whisperly.png";
 // link still works. Leaving it env-only is what left the social links dead.
 export const RESUME_URL   =
   import.meta.env.VITE_RESUME ||
-  "https://drive.google.com/file/d/1Q184-FIHp8oUcqPK_d4RXsBH7Q-bL8qQ/view?usp=sharing";
+  "https://drive.google.com/file/d/152HAv2b8Cccc3eQocJt20xWOfV5eg-7l/view?usp=sharing";
 
 // Public URLs — hardcoded on purpose. As env vars these silently rendered as
 // text with no href whenever a var was missing, which is what happened in
