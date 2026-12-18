@@ -27,6 +27,7 @@ import {
 import { getAllWritings, formatMonth } from "./writings";
 import picture from "./assets/kuldeep2.webp";
 import billu from "./assets/billu.webp";
+import kimLogo from "./assets/kim-logo.jpg";
 
 // ─── layout primitives ────────────────────────────────────────────────────────
 
@@ -220,8 +221,17 @@ export default function App() {
           <div className="intro-wrap">
             <Spotify theme={theme} />
             <p className="intro-bio">
-              I&apos;m an engineer who makes things pretty, then finds out why they&apos;re slow.
-              I start more projects than I finish; the survivors get written up below.
+              I&apos;m an engineer, currently building AI agents at{" "}
+              <a
+                href="https://kim.cc"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="cite-chip"
+              >
+                Kim.cc
+                <img src={kimLogo} alt="" width="12" height="12" />
+              </a>
+              . Outside work I build small things for myself; a few of them are below.
             </p>
           </div>
           <div className="cta-row">
