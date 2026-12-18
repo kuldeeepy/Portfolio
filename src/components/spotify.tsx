@@ -137,38 +137,89 @@ function Skeleton({ theme }: { theme: "light" | "dark" }) {
 
 // ─── container ────────────────────────────────────────────────────────────────
 
-// The phone disc and the edge card mount together; share the one request
-// in flight between them, then let the next visit fetch fresh.
+// The phone disc and the edge card mount together, so they share one poller:
+// a single request per tick, fanned out to every mounted widget. It re-checks
+// every 30s while the tab is visible (ListenBrainz allows 30 req / 10s per IP;
+// each tick is 2), pauses in background tabs, and refreshes on return.
+const POLL_MS = 30_000;
+
+type Snapshot = { track: Track | null; loaded: boolean };
+let snapshot: Snapshot = { track: null, loaded: false };
+const listeners = new Set<(s: Snapshot) => void>();
 let inFlight: ReturnType<typeof getLastSong> | null = null;
+let timer: ReturnType<typeof setInterval> | null = null;
+
+function refresh() {
+  inFlight ??= getLastSong().finally(() => {
+    inFlight = null;
+  });
+  inFlight.then((result) => {
+    let track = snapshot.track; // keep the last good track on a failed tick
+    if (result?.success) {
+      const t = result.song;
+      track = {
+        title: t.title,
+        artist: t.artist,
+        albumArt: t.albumArt,
+        nowPlaying: t.nowPlaying,
+        lastPlayedTime: formatTime(t.playedAt ? String(t.playedAt) : ""),
+        url: t.url,
+      };
+    }
+    const changed =
+      !snapshot.loaded || JSON.stringify(track) !== JSON.stringify(snapshot.track);
+    snapshot = { track, loaded: true };
+    if (changed) listeners.forEach((fn) => fn(snapshot));
+  });
+}
+
+function startPolling() {
+  if (timer || document.hidden) return;
+  timer = setInterval(refresh, POLL_MS);
+}
+
+function stopPolling() {
+  if (timer) clearInterval(timer);
+  timer = null;
+}
+
+function onVisibility() {
+  if (document.hidden) {
+    stopPolling();
+  } else {
+    refresh();
+    startPolling();
+  }
+}
+
+function subscribe(fn: (s: Snapshot) => void) {
+  listeners.add(fn);
+  if (listeners.size === 1) {
+    refresh();
+    startPolling();
+    document.addEventListener("visibilitychange", onVisibility);
+  } else if (snapshot.loaded) {
+    fn(snapshot);
+  }
+  return () => {
+    listeners.delete(fn);
+    if (listeners.size === 0) {
+      stopPolling();
+      document.removeEventListener("visibilitychange", onVisibility);
+    }
+  };
+}
 
 export default function Spotify({
   theme = "light",
 }: {
   theme?: "light" | "dark";
 }) {
-  const [track, setTrack] = useState<Track | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [{ track, loaded }, setSnap] = useState<Snapshot>(snapshot);
 
-  useEffect(() => {
-    inFlight ??= getLastSong().finally(() => {
-      inFlight = null;
-    });
-    inFlight.then((result) => {
-      if (result?.success) {
-        const t = result.song;
-        setTrack({
-          title: t.title,
-          artist: t.artist,
-          albumArt: t.albumArt,
-          nowPlaying: t.nowPlaying,
-          lastPlayedTime: formatTime(t.playedAt ? String(t.playedAt) : ""),
-          url: t.url,
-        });
-      }
-      setLoading(false);
-    });
-  }, []);
+  useEffect(() => subscribe(setSnap), []);
 
+  const loading = !loaded;
   if (loading) return <Skeleton theme={theme} />;
   if (!track) return null;
 

@@ -55,11 +55,20 @@ const toSong = (listen, nowPlaying) => {
 
 // Listens that ListenBrainz hasn't mapped to MusicBrainz yet (always the case
 // for "playing now") have no cover; Spotify's public oEmbed has one, key-free.
+// Cached per track, since the widget re-checks every 30s.
+const spotifyCovers = new Map();
 const withSpotifyCover = async (song) => {
   if (song.albumArt || !song.url.startsWith("https://open.spotify.com/track/")) return song;
+  if (spotifyCovers.has(song.url)) {
+    song.albumArt = spotifyCovers.get(song.url);
+    return song;
+  }
   try {
     const resp = await fetch(`https://open.spotify.com/oembed?url=${encodeURIComponent(song.url)}`);
-    if (resp.ok) song.albumArt = (await resp.json()).thumbnail_url ?? "";
+    if (resp.ok) {
+      song.albumArt = (await resp.json()).thumbnail_url ?? "";
+      spotifyCovers.set(song.url, song.albumArt);
+    }
   } catch {
     // no cover is fine; the widget shows a plain disc
   }
