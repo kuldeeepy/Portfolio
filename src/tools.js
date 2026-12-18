@@ -92,10 +92,10 @@ export function buildTools(ctx) {
         if (!r?.success) return "Couldn't reach the music service.";
         const t = r.song;
         return json({
-          title: t.name,
-          artist: t.artist?.["#text"],
-          nowPlaying: t["@attr"]?.nowplaying === "true",
-          url: t.url ?? null,
+          title: t.title,
+          artist: t.artist,
+          nowPlaying: t.nowPlaying,
+          url: t.url || null,
         });
       },
     },

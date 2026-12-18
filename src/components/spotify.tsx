@@ -12,7 +12,7 @@ type Track = {
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
 
-// `uts` is a UTC epoch (seconds) from LastFM — timezone-agnostic, so we can
+// `uts` is a UTC epoch (seconds) from ListenBrainz — timezone-agnostic, so we can
 // render it in whatever timezone the visitor's browser is in.
 function formatTime(uts: string): string {
   if (!uts) return "";
@@ -156,14 +156,13 @@ export default function Spotify({
     inFlight.then((result) => {
       if (result?.success) {
         const t = result.song;
-        const nowPlaying = t["@attr"]?.nowplaying === "true";
         setTrack({
-          title: t.name,
-          artist: t.artist["#text"],
-          albumArt: t.image[3]?.["#text"] || t.image[2]?.["#text"] || "",
-          nowPlaying,
-          lastPlayedTime: formatTime(t.date?.uts ?? ""),
-          url: t.url ?? "",
+          title: t.title,
+          artist: t.artist,
+          albumArt: t.albumArt,
+          nowPlaying: t.nowPlaying,
+          lastPlayedTime: formatTime(t.playedAt ? String(t.playedAt) : ""),
+          url: t.url,
         });
       }
       setLoading(false);
